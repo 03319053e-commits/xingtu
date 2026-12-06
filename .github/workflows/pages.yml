@@ -1,0 +1,44 @@
+# 把仓库里的 zip（星图.zip）解压后发布到 GitHub Pages。
+# 以后更新网站：上传新的 zip 覆盖旧的即可，会自动重新发布。
+name: Deploy 星图 to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Unzip site
+        run: |
+          zip=$(ls *.zip | head -n 1)
+          mkdir -p _unzip _site
+          unzip -q "$zip" -d _unzip
+          src=$(dirname "$(find _unzip -name index.html -not -path '*/__MACOSX/*' | head -n 1)")
+          cp -R "$src"/. _site/
+          ls -la _site
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
