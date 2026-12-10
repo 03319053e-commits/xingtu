@@ -1,5 +1,5 @@
-# 把仓库里的 zip（星图.zip）解压后发布到 GitHub Pages。
-# 以后更新网站：上传新的 zip 覆盖旧的即可，会自动重新发布。
+# 把仓库里最近一次上传的 zip 解压后发布到 GitHub Pages。
+# 发布新版本：上传新的 zip（比如 星图3.zip）即可，旧版本可以留在仓库里。
 name: Deploy 星图 to Pages
 
 on:
@@ -25,9 +25,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Unzip site
         run: |
-          zip=$(ls *.zip | head -n 1)
+          # 最近一次新增或修改的 zip；找不到时按文件名取最后一个
+          zip=$(git -c core.quotePath=false log -1 --format= --name-only --diff-filter=AMR -- '*.zip' | head -n 1)
+          if [ -z "$zip" ] || [ ! -f "$zip" ]; then zip=$(ls *.zip | sort -V | tail -n 1); fi
+          echo "发布 $zip"
           mkdir -p _unzip _site
           unzip -q "$zip" -d _unzip
           src=$(dirname "$(find _unzip -name index.html -not -path '*/__MACOSX/*' | head -n 1)")
